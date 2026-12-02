@@ -16,7 +16,7 @@ import os
 load_dotenv()
 
 # Import routers
-from api import migration, schema, validation, discovery, data
+from api import migration, schema, validation, discovery, data, auth
 
 # Configure logging
 logging.basicConfig(
@@ -83,6 +83,7 @@ async def health_check():
 
 
 # Include routers
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(migration.router, prefix="/api/migration", tags=["Migration"])
 app.include_router(schema.router, prefix="/api/schema", tags=["Schema"])
 app.include_router(validation.router, prefix="/api/validation", tags=["Validation"])

@@ -192,3 +192,17 @@ export const IconSearch: React.FC<IconProps> = ({ size = 18, className, strokeWi
     <path d="M20 20l-3.9-3.9" />
   </svg>
 );
+
+export const IconLogout: React.FC<IconProps> = ({ size = 18, className, strokeWidth = 1.8 }) => (
+  <svg {...base(size, strokeWidth)} className={className}>
+    <path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4" />
+    <path d="M10 16l-4-4 4-4M6 12h10" />
+  </svg>
+);
+
+export const IconUser: React.FC<IconProps> = ({ size = 18, className, strokeWidth = 1.8 }) => (
+  <svg {...base(size, strokeWidth)} className={className}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20a7.5 7.5 0 0115 0" />
+  </svg>
+);

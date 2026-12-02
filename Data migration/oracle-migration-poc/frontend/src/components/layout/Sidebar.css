@@ -218,12 +218,7 @@
   border: none;
   border-radius: 9px;
   background: var(--bg-subtle);
-  cursor: pointer;
   text-align: left;
-}
-
-.foot-user:hover {
-  background: var(--bg-sunken);
 }
 
 .foot-user svg {
@@ -267,4 +262,24 @@
   .sidebar {
     display: none;
   }
+}
+
+.user-logout {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-400);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.user-logout:hover {
+  background: #fff;
+  color: var(--red-600);
 }

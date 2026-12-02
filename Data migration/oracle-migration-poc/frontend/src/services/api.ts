@@ -16,6 +16,55 @@ const api = axios.create({
   },
 });
 
+export const TOKEN_STORAGE_KEY = 'agentic_ops_token';
+
+const readToken = (): string | null => {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+// Attach the access token (if any) to every request.
+api.interceptors.request.use((config) => {
+  const token = readToken();
+  if (token) {
+    config.headers = config.headers || {};
+    (config.headers as Record<string, string>).Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export interface AuthUser {
+  username: string;
+  role: string;
+}
+
+export interface LoginResult {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: AuthUser;
+}
+
+export const authApi = {
+  login: async (username: string, password: string): Promise<LoginResult> => {
+    const response = await api.post('/api/auth/login', { username, password });
+    return response.data;
+  },
+
+  me: async (): Promise<AuthUser> => {
+    const response = await api.get('/api/auth/me');
+    return response.data;
+  },
+
+  logout: async () => {
+    const response = await api.post('/api/auth/logout');
+    return response.data;
+  },
+};
+
 export const discoveryApi = {
   testConnection: async (dbConfig: DatabaseConfig) => {
     const response = await api.post('/api/discovery/test-connection', dbConfig);

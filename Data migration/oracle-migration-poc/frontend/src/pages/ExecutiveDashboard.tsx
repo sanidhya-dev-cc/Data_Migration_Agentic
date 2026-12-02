@@ -13,6 +13,7 @@ import {
   IconChevronRight,
   IconArrowRight,
 } from '../components/ui/Icons';
+import { useAuth } from '../context/AuthContext';
 import './ExecutiveDashboard.css';
 
 interface ExecutiveDashboardProps {
@@ -182,14 +183,24 @@ const ACTIVITY = [
   },
 ];
 
+const greeting = (): string => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
 const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
   onReviewMigration,
-}) => (
+}) => {
+  const { user } = useAuth();
+
+  return (
   <div className="exec">
     <div className="page-head">
       <div className="page-head-main">
         <span className="eyebrow">Executive operations view</span>
-        <h1 className="page-title">Good morning, Sandeep</h1>
+        <h1 className="page-title">{greeting()}, {user?.username}</h1>
         <p className="page-subtitle">
           Here is what is complete, what is moving, and what needs your attention
           across Agentic Ops.
@@ -410,6 +421,7 @@ const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default ExecutiveDashboard;

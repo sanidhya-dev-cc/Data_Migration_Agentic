@@ -6,6 +6,8 @@ import AgentRoadmap from './pages/AgentRoadmap';
 import DatabaseSelector from './components/DatabaseSelector';
 import Sidebar, { ViewKey } from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
+import LoginPage from './pages/LoginPage';
+import { useAuth } from './context/AuthContext';
 import { IconServer, IconActivity, IconShield, IconLayers } from './components/ui/Icons';
 import { DatabaseConfig } from './types';
 
@@ -71,6 +73,20 @@ const ROADMAPS: Record<string, {
 };
 
 function App() {
+  const { user, initializing } = useAuth();
+
+  if (initializing) {
+    return <div className="auth-loading">Loading…</div>;
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  return <Workspace />;
+}
+
+function Workspace() {
   const [view, setView] = useState<ViewKey>('executive');
 
   const [selectedDatabases, setSelectedDatabases] = useState<{

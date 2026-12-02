@@ -9,8 +9,9 @@ import {
   IconLayers,
   IconHelp,
   IconSettings,
-  IconChevronRight,
+  IconLogout,
 } from '../ui/Icons';
+import { useAuth, userInitial } from '../../context/AuthContext';
 import './Sidebar.css';
 
 export type ViewKey =
@@ -83,6 +84,8 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate }) => {
+  const { user, logout } = useAuth();
+
   const renderItem = (item: NavItem) => (
     <button
       key={item.key}
@@ -130,14 +133,22 @@ const Sidebar: React.FC<SidebarProps> = ({ active, onNavigate }) => {
           <span>Platform settings</span>
         </button>
 
-        <button type="button" className="foot-user">
-          <span className="user-avatar">S</span>
+        <div className="foot-user">
+          <span className="user-avatar">{userInitial(user)}</span>
           <span className="user-text">
-            <span className="user-name">Sandeep</span>
-            <span className="user-role">Platform administrator</span>
+            <span className="user-name">{user?.username}</span>
+            <span className="user-role">{user?.role}</span>
           </span>
-          <IconChevronRight size={16} />
-        </button>
+          <button
+            type="button"
+            className="user-logout"
+            onClick={logout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            <IconLogout size={16} />
+          </button>
+        </div>
       </div>
     </aside>
   );
