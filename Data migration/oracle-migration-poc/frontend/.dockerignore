@@ -1,9 +1,0 @@
-node_modules
-npm-debug.log
-build
-.git
-.env
-.env.local
-.DS_Store
-coverage
-*.log
