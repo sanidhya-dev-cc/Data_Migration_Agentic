@@ -1,0 +1,46 @@
+.migration-dashboard > * + * {
+  margin-top: 20px;
+}
+
+/* The discovery footer is a bare card that only holds the action bar. */
+.discover-foot {
+  padding: 0;
+  overflow: hidden;
+}
+
+.discover-foot .card-foot {
+  border-top: none;
+}
+
+.discover-next {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+}
+
+.discover-next .btn {
+  flex-shrink: 0;
+}
+
+.migration-dashboard .loading-block .tile {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 760px) {
+  .discover-foot .card-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .discover-next {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .discover-next .foot-text {
+    text-align: left;
+  }
+}
