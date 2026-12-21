@@ -36,3 +36,6 @@ dist/
 
 # Generated migration reports
 artifacts/
+storage/
+dumps/
+logs/
