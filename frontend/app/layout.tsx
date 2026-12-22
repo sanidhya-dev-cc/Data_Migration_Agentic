@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PostgreSQL Migration Workbench",
-  description: "Plan, review, and verify PostgreSQL 14 to PostgreSQL 17 migrations.",
+  title: "PostgreSQL Migration Console",
+  description: "Enterprise PostgreSQL 14 to PostgreSQL 17 migration workspace.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

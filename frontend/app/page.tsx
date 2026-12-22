@@ -301,7 +301,7 @@ export default function Page() {
       <header className={styles.topbar}>
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true">PG</span>
-          <span>Migration Workbench</span>
+          <span>Migration Console</span>
         </div>
         <div className={styles.topMeta}>
           <span className={styles.statusDot} data-active={Boolean(workflow)} />
@@ -335,8 +335,22 @@ export default function Page() {
           <p className={styles.eyebrow}>PostgreSQL migration</p>
           <h1>14 → 17</h1>
           <p className={styles.heroCopy}>
-            Compare, migrate, and verify database objects and data.
+            Controlled schema, data, and object migration.
           </p>
+        </div>
+        <div className={styles.heroMetrics} aria-label="Migration environment status">
+          <div>
+            <span>Source</span>
+            <strong>PostgreSQL 14</strong>
+          </div>
+          <div>
+            <span>Target</span>
+            <strong>PostgreSQL 17</strong>
+          </div>
+          <div>
+            <span>Safety mode</span>
+            <strong>Approval gated</strong>
+          </div>
         </div>
       </section>
 
