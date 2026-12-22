@@ -55,6 +55,7 @@ def _default_executors(db: Session | None = None) -> dict[str, TaskExecutor]:
             "findings_count": out["findings_count"],
             "compatibility_report": out["compatibility_report"],
             "llm_advisory": out.get("llm_advisory"),
+            "agentic_migration": out.get("agentic_migration"),
         }
 
     def remediation_step(task: WorkflowTask, ctx: dict[str, Any]) -> dict[str, Any]:

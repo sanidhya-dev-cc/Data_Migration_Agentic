@@ -151,6 +151,20 @@ If the AI provider returns 429 or another error:
 
 > The project automatically uses the fallback provider. If both fail, deterministic rules remain active and the issue is clearly reported.
 
+### 9. Show the agentic plan
+
+In the compatibility/report section, point out:
+
+- Agent steps
+- Active provider
+- Safety review status
+- Proposed migration actions
+- Blocked or rejected actions
+- Reviewer issues
+
+Explain that the planner and reviewer are separate LLM roles. The migration
+execution remains handled by deterministic PostgreSQL agents and approval gates.
+
 ## Key talking points
 
 ### Data safety

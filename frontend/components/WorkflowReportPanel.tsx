@@ -67,6 +67,14 @@ export default function WorkflowReportPanel({ workflow }: { workflow: Workflow |
     ? compatibilityTask.output.llm_advisory
     : null;
   const llmItems = objectList(llmAdvisory?.items);
+  const agenticMigration = isObject(compatibilityTask?.output.agentic_migration)
+    ? compatibilityTask.output.agentic_migration
+    : null;
+  const agenticPlan = isObject(agenticMigration?.plan) ? agenticMigration.plan : null;
+  const agenticReview = isObject(agenticMigration?.review) ? agenticMigration.review : null;
+  const agentActions = objectList(agenticPlan?.actions);
+  const blockedAgentActions = objectList(agenticPlan?.blocked_actions);
+  const reviewIssues = stringList(agenticReview?.issues);
   const error = readinessTask?.error_message;
 
   return (
@@ -143,6 +151,57 @@ export default function WorkflowReportPanel({ workflow }: { workflow: Workflow |
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+      )}
+
+      {agenticMigration && (
+        <div className={styles.subsection}>
+          <h3>Agentic migration plan</h3>
+          <div className={styles.summaryGrid}>
+            <div className={styles.summaryCard}>
+              <span>Agent steps</span>
+              <strong>{asCount(agenticMigration.agent_steps)}</strong>
+            </div>
+            <div className={styles.summaryCard}>
+              <span>Provider</span>
+              <strong>{String(agenticMigration.provider_used ?? "none")}</strong>
+            </div>
+            <div className={styles.summaryCard}>
+              <span>Safety review</span>
+              <strong>
+                {agenticReview?.approved ? "Approved" : "Requires review"}
+              </strong>
+            </div>
+          </div>
+          {typeof agenticPlan?.summary === "string" && agenticPlan.summary && (
+            <p className={styles.disclaimer}>{agenticPlan.summary}</p>
+          )}
+          {agentActions.length > 0 && (
+            <ul className={styles.reportList}>
+              {agentActions.map((action, index) => (
+                <li key={`${String(action.object_name)}-${index}`}>
+                  <strong>{String(action.object_name ?? "Object")}</strong>
+                  {typeof action.action === "string" && ` - ${action.action}`}
+                  {typeof action.reason === "string" && action.reason &&
+                    `. ${action.reason}`}
+                </li>
+              ))}
+            </ul>
+          )}
+          {blockedAgentActions.length > 0 && (
+            <div className={styles.notice} role="status">
+              {blockedAgentActions.map((action, index) => (
+                <div key={`${String(action.object_name)}-blocked-${index}`}>
+                  Blocked: {String(action.object_name ?? "Object")}
+                </div>
+              ))}
+            </div>
+          )}
+          {reviewIssues.length > 0 && (
+            <div className={styles.notice} role="status">
+              {reviewIssues.map((issue) => <div key={issue}>{issue}</div>)}
+            </div>
           )}
         </div>
       )}

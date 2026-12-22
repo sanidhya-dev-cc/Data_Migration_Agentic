@@ -144,7 +144,7 @@ LLM_FALLBACK_ENABLED=true
 LLM_FALLBACK_PROVIDER=groq
 LLM_FALLBACK_BASE_URL=https://api.groq.com/openai/v1
 LLM_FALLBACK_API_KEY=your_groq_api_key
-LLM_FALLBACK_MODEL=llama-3.3-70b-versatile
+LLM_FALLBACK_MODEL=qwen/qwen3.8-27b
 LLM_FALLBACK_TIMEOUT_SECONDS=60
 ```
 
@@ -153,6 +153,23 @@ The provider chain is:
 1. Primary OpenAI-compatible provider
 2. Configured fallback provider
 3. Deterministic rules and migration blockers
+
+## Agentic planning
+
+The workflow includes a bounded two-agent planning stage:
+
+- A planner agent creates ordered migration actions, dependencies, risks, SQL ideas,
+  and rollback ideas from normalized catalog metadata.
+- A reviewer agent independently checks the planner output.
+- Destructive SQL patterns are rejected deterministically.
+- Actions without rollback guidance are blocked.
+- Provider calls are limited by prompt size and bounded output tokens.
+- All proposed actions remain review-only and require human approval.
+
+The model does not receive table row data or credentials. Migration writes continue
+to use the deterministic PostgreSQL agents, checkpoints, and transaction safeguards.
+This provides agentic analysis and planning now, while preserving a safe migration
+execution boundary.
 
 LLM requests send table names, column names/types, and compatibility findings. Table rows and credentials are not sent to the model.
 

@@ -76,12 +76,14 @@ class OpenAICompatibleHTTPProvider:
         payload = {
             "model": self.model,
             "temperature": 0.1,
-            "response_format": {"type": "json_object"},
+            "max_completion_tokens": get_settings().llm_max_output_tokens,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
         }
+        if self.name != "groq":
+            payload["response_format"] = {"type": "json_object"}
         body_bytes = json.dumps(payload).encode("utf-8")
         for attempt in range(3):
             req = Request(
@@ -90,6 +92,8 @@ class OpenAICompatibleHTTPProvider:
                 method="POST",
                 headers={
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "PostgreSQL-Migration-Workbench/1.0",
                     "Authorization": f"Bearer {self.api_key}",
                 },
             )
@@ -103,6 +107,13 @@ class OpenAICompatibleHTTPProvider:
                 time.sleep(2 ** attempt)
         parsed = json.loads(raw_text)
         choices = parsed.get("choices") or []
+        if not choices:
+            raise ValueError("LLM response contained no choices.")
+        message = choices[0].get("message") or {}
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("LLM response message content was empty.")
+        return content
 
 
 class LLMService:

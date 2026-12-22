@@ -34,8 +34,11 @@ class Settings(BaseSettings):
     llm_fallback_provider: str = "groq"
     llm_fallback_base_url: str = "https://api.groq.com/openai/v1"
     llm_fallback_api_key: str | None = None
-    llm_fallback_model: str = "llama-3.3-70b-versatile"
+    llm_fallback_model: str = "qwen/qwen3.8-27b"
     llm_fallback_timeout_seconds: int = 20
+    llm_max_prompt_chars: int = 12000
+    llm_max_output_tokens: int = 1500
+    llm_max_agent_steps: int = 4
     source_postgres_url: str | None = None
     target_postgres_url: str | None = None
 

@@ -34,6 +34,7 @@ from app.models.project import MigrationProject
 from app.orchestrator.recovery import TransientTaskError
 from app.services.reporting_service import ReportingService
 from app.services.llm_service import LLMService
+from app.services.agentic_migration_service import AgenticMigrationService
 
 
 class AgentMigrationBridge:
@@ -190,6 +191,7 @@ class AgentMigrationBridge:
                 "compatibility_report": compat_out["compatibility_report"],
                 "findings_count": len(findings),
                 "llm_advisory": compat_out.get("llm_advisory"),
+                "agentic_migration": compat_out.get("agentic_migration"),
             }
         ir = cls._resolve_ir(db, workflow)
         report = CompatibilityAnalysisAgent.analyze(ir)
@@ -198,10 +200,12 @@ class AgentMigrationBridge:
             report,
             use_llm=settings.llm_enabled and bool(report.findings),
         )
+        agentic = AgenticMigrationService.create_plan(ir, report)
         return {
             "compatibility_report": report.model_dump(mode="json"),
             "findings_count": len(report.findings),
             "llm_advisory": advisory.model_dump(mode="json"),
+            "agentic_migration": agentic.model_dump(mode="json"),
         }
 
     @classmethod
@@ -240,7 +244,10 @@ class AgentMigrationBridge:
 
         try:
             if task_key == "migration_plan":
-                return MigrationPlannerAgent.plan(schema, **versions)
+                plan_output = MigrationPlannerAgent.plan(schema, **versions)
+                compat_output = cls._get_step_output(db, workflow, "compatibility_analysis")
+                plan_output["agentic_migration"] = compat_output.get("agentic_migration")
+                return plan_output
             if task_key == "migrate_stored_procedures":
                 return StoredProcedureAgent.run(schema)
             if task_key == "migrate_table_structure":
