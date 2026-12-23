@@ -301,41 +301,55 @@ export default function Page() {
       <header className={styles.topbar}>
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true">PG</span>
-          <span>Migration Console</span>
+          <div>
+            <strong>Migration Console</strong>
+            <small>PG 14 → PG 17</small>
+          </div>
         </div>
-        <div className={styles.topMeta}>
-          <span className={styles.statusDot} data-active={Boolean(workflow)} />
-          {workflow ? `Workflow ${workflow.status.replaceAll("_", " ")}` : "Ready to connect"}
+        <nav className={styles.mainTabs} aria-label="Workbench sections">
+          {([
+            ["migration", "Migration workflow"],
+            ["source", "PostgreSQL 14"],
+            ["target", "PostgreSQL 17"],
+            ["report", "Reports"],
+          ] as const).map(([tab, label]) => (
+            <button
+              aria-current={activeTab === tab ? "page" : undefined}
+              className={styles.mainTab}
+              key={tab}
+              onClick={() => chooseTab(tab)}
+              type="button"
+            >
+              <span className={styles.tabMark} aria-hidden="true">
+                {tab === "migration" ? "WF" : tab === "source" ? "14" : tab === "target" ? "17" : "RP"}
+              </span>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className={styles.connectionGroup}>
+          <div className={styles.connectionChip}>
+            <span className={styles.statusDot} data-active={true} />
+            <span>PG 14 source</span>
+          </div>
+          <span className={styles.connectionArrow}>→</span>
+          <div className={styles.connectionChip}>
+            <span className={styles.statusDot} data-active={true} />
+            <span>PG 17 target</span>
+          </div>
         </div>
       </header>
-
-      <nav className={styles.mainTabs} aria-label="Workbench sections">
-        {([
-          ["migration", "Migration workflow"],
-          ["source", "PostgreSQL 14"],
-          ["target", "PostgreSQL 17"],
-          ["report", "Reports"],
-        ] as const).map(([tab, label]) => (
-          <button
-            aria-current={activeTab === tab ? "page" : undefined}
-            className={styles.mainTab}
-            key={tab}
-            onClick={() => chooseTab(tab)}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
 
       {activeTab === "migration" && (
         <>
       <section className={styles.hero}>
         <div>
-          <p className={styles.eyebrow}>PostgreSQL migration</p>
-          <h1>14 → 17</h1>
+          <p className={styles.eyebrow}>Migration workspace</p>
+          <h1>{workflow ? "Migration workflow" : "PostgreSQL 14 → 17"}</h1>
           <p className={styles.heroCopy}>
-            Controlled schema, data, and object migration.
+            {workflow
+              ? `${schema.trim() || "public"} schema · ${completedTasks} of ${totalTasks} stages complete`
+              : "Controlled schema, data, and object migration."}
           </p>
         </div>
         <div className={styles.heroMetrics} aria-label="Migration environment status">
@@ -348,73 +362,111 @@ export default function Page() {
             <strong>PostgreSQL 17</strong>
           </div>
           <div>
-            <span>Safety mode</span>
-            <strong>Approval gated</strong>
+            <span>Workflow</span>
+            <strong>{workflow ? workflow.status.replaceAll("_", " ") : "Ready"}</strong>
           </div>
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <div className={styles.sectionHeading}>
-          <div>
-            <h2>Migration setup</h2>
-            <p>Select the source schema to analyze.</p>
-          </div>
-        </div>
-        <form className={styles.schemaForm} onSubmit={submitAnalysis}>
-          <div className={styles.field}>
-            <label htmlFor="schema-name">Schema to migrate</label>
-            <input
-              id="schema-name"
-              value={schema}
-              onChange={(event) => setSchema(event.target.value)}
-              placeholder="public"
-              autoComplete="off"
-              required
-            />
-          </div>
-          <button className={styles.button} disabled={busy || !schema.trim()}>
-            {busy && !workflow ? "Connecting and analyzing…" : "Analyze databases"}
-          </button>
-        </form>
-
-        {error && <div className={styles.notice} role="alert">{error}</div>}
-        {workflow?.last_error && workflow.status === "failed" && (
-          <div className={styles.notice} role="alert">
-            <span>{workflow.last_error}</span>{" "}
-            <button
-              className={`${styles.button} ${styles.buttonSecondary}`}
-              disabled={busy}
-              onClick={() => void run(() => resume(workflow), true)}
-              type="button"
-            >
-              Retry workflow
-            </button>
-          </div>
-        )}
-
-        {workflow && (
-          <>
-            <div className={styles.workflowHeader}>
-              <h2>Migration workflow</h2>
-              <span>{completedTasks} of {totalTasks} steps complete</span>
+      {workflow && (
+        <>
+          <section className={styles.pipelinePanel} aria-label="Migration stages">
+            <div className={styles.pipelineHeading}>
+              <h2>Execution pipeline</h2>
+              <span>{completedTasks} completed · {waiting ? "1 gated" : workflow.status} · {totalTasks - completedTasks - (waiting ? 1 : 0)} pending</span>
             </div>
-            <ol className={styles.steps} aria-live="polite">
-              {workflow.tasks.map((task) => (
-                <li className={styles.step} data-status={task.status} key={task.task_key}>
-                  <span className={styles.stepCopy}>
-                    <strong>{STEPS[task.task_key] ?? task.task_key}</strong>
-                    <small>{task.agent_name}</small>
-                  </span>
-                  <span className={styles.stepStatus}>
-                    {task.output.skipped ? "not applicable" : task.status.replaceAll("_", " ")}
-                  </span>
+            <ol className={styles.pipeline}>
+              {workflow.tasks.map((task, index) => (
+                <li
+                  key={task.task_key}
+                  className={styles.pipelineStep}
+                  data-status={task.status}
+                >
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <strong>{STEPS[task.task_key] ?? task.task_key}</strong>
+                  <small>{task.status.replaceAll("_", " ")}</small>
                 </li>
               ))}
             </ol>
-          </>
-        )}
-      </section>
+          </section>
+
+          {waiting && (
+            <section className={styles.approvalGate}>
+              <div className={styles.approvalCopy}>
+                <span className={styles.approvalIcon} aria-hidden="true">✓</span>
+                <div>
+                  <p>Human approval gate</p>
+                  <h2>Authorize target database writes</h2>
+                  <span>
+                    Review the migration plan before execution continues at routine migration.
+                  </span>
+                </div>
+              </div>
+              <div className={styles.approvalActions}>
+                <button
+                  className={`${styles.button} ${styles.buttonDanger}`}
+                  disabled={busy}
+                  onClick={() => void run(() => decide(workflow, false))}
+                  type="button"
+                >
+                  Reject plan
+                </button>
+                <button
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => void run(() => decide(workflow, true), true)}
+                  type="button"
+                >
+                  {busy ? "Executing…" : "Approve & execute"}
+                </button>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {!workflow && (
+        <section className={styles.panel}>
+          <div className={styles.sectionHeading}>
+            <div>
+              <h2>Migration setup</h2>
+              <p>Select the source schema to analyze.</p>
+            </div>
+          </div>
+          <form className={styles.schemaForm} onSubmit={submitAnalysis}>
+            <div className={styles.field}>
+              <label htmlFor="schema-name">Schema to migrate</label>
+              <input
+                id="schema-name"
+                value={schema}
+                onChange={(event) => setSchema(event.target.value)}
+                placeholder="public"
+                autoComplete="off"
+                required
+              />
+            </div>
+            <button className={styles.button} disabled={busy || !schema.trim()}>
+              {busy ? "Connecting and analyzing…" : "Analyze databases"}
+            </button>
+          </form>
+
+          {error && <div className={styles.notice} role="alert">{error}</div>}
+        </section>
+      )}
+
+      {workflow?.last_error && workflow.status === "failed" && (
+        <div className={styles.notice} role="alert">
+          <span>{workflow.last_error}</span>{" "}
+          <button
+            className={`${styles.button} ${styles.buttonSecondary}`}
+            disabled={busy}
+            onClick={() => void run(() => resume(workflow), true)}
+            type="button"
+          >
+            Retry workflow
+          </button>
+        </div>
+      )}
 
       {hasPlan && !hasValidation && (
         <section className={styles.panel}>
@@ -533,31 +585,6 @@ export default function Page() {
             </p>
           )}
 
-          {waiting && (
-            <div className={styles.actionBar}>
-              <p className={styles.actionNote}>
-                Review the table plan and any blockers before approving. Approval starts target-side migration work.
-              </p>
-              <div className={styles.buttonGroup}>
-                <button
-                  className={styles.button}
-                  disabled={busy}
-                  onClick={() => void run(() => decide(workflow, true), true)}
-                  type="button"
-                >
-                  {busy ? "Migrating…" : "Approve and migrate"}
-                </button>
-                <button
-                  className={`${styles.button} ${styles.buttonDanger}`}
-                  disabled={busy}
-                  onClick={() => void run(() => decide(workflow, false))}
-                  type="button"
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          )}
         </section>
       )}
 
