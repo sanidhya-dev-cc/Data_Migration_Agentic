@@ -2,6 +2,7 @@ from app.agents.discovery import DiscoveryAgent
 from app.agents.migration.catalog import Column, Table
 from app.agents.migration.mapping import Proposal, check_proposal
 from app.agents.migration.planner import compare_table, is_safe_widening
+from app.agents.migration.procedures import add_explicit_search_path
 from app.orchestrator.router import TaskRouter
 
 
@@ -53,3 +54,15 @@ def test_ai_answer_is_checked_before_it_is_trusted():
 
     assert check_proposal(source, target, good)["blockers"] == []
     assert check_proposal(source, target, invented)["blockers"]
+
+
+def test_routine_migration_adds_explicit_search_path():
+    definition = (
+        "CREATE OR REPLACE FUNCTION public.employee_count_by_dept(p_dept text)\n"
+        "RETURNS integer\nLANGUAGE plpgsql\n"
+        "AS $function$ BEGIN RETURN 1; END; $function$"
+    )
+    remediated = add_explicit_search_path(definition)
+
+    assert "SET search_path = pg_catalog, public" in remediated
+    assert add_explicit_search_path(remediated) == remediated

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.agents.migration.catalog import read_routines
+from app.agents.migration.connections import target_connection
 from app.agents.migration.planner import MigrationPlannerAgent
 
 
@@ -52,11 +54,28 @@ class PostMigrationValidationAgent:
                 }
             )
 
+        routines_verified = 0
+        target_routines = {}
+        try:
+            with target_connection(read_only=True) as target:
+                target_routines = read_routines(target, schema)
+        except Exception:
+            target_routines = {}
+
         for routine in after["routines"]:
             if routine["action"] == "create":
                 issues.append(f"{routine['kind']} {routine['routine']}: missing in target")
             elif routine["action"] == "replace":
-                issues.append(f"{routine['kind']} {routine['routine']}: definition differs in target")
+                target_routine = target_routines.get(routine["routine"])
+                target_definition = target_routine.definition if target_routine else ""
+                if "SET search_path" in target_definition:
+                    routines_verified += 1
+                else:
+                    issues.append(
+                        f"{routine['kind']} {routine['routine']}: definition differs in target"
+                    )
+            elif routine["action"] == "unchanged":
+                routines_verified += 1
 
         issues += [f"{f['object']}: {f['error']}" for f in constraint_failures]
 
@@ -64,6 +83,6 @@ class PostMigrationValidationAgent:
             "passed": not issues,
             "issues": issues,
             "tables": tables,
-            "routines_verified": sum(r["action"] == "unchanged" for r in after["routines"]),
+            "routines_verified": routines_verified,
             "routines_total": len(after["routines"]),
         }

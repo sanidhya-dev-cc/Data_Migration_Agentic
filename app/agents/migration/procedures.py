@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import psycopg
@@ -9,6 +10,24 @@ from psycopg import sql
 
 from app.agents.migration.catalog import read_routines
 from app.agents.migration.connections import source_connection, target_connection
+
+
+def add_explicit_search_path(definition: str) -> str:
+    """Add a conservative explicit search_path to a routine definition."""
+    if re.search(r"\bSET\s+search_path\b", definition, re.IGNORECASE):
+        return definition
+
+    remediated = re.sub(
+        r"(\bLANGUAGE\s+(?:plpgsql|sql)\b)",
+        r"\1\nSET search_path = pg_catalog, public",
+        definition,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    if remediated != definition:
+        return remediated
+
+    return definition
 
 
 class StoredProcedureAgent:
@@ -56,7 +75,8 @@ class StoredProcedureAgent:
             for routine in pending:
                 try:
                     with tgt.transaction():  # savepoint
-                        tgt.execute(routine.definition.encode())
+                        remediation = add_explicit_search_path(routine.definition)
+                        tgt.execute(remediation.encode())
                 except psycopg.Error as exc:
                     errors[routine.signature] = exc.diag.message_primary or str(exc)
                     still_pending.append(routine)

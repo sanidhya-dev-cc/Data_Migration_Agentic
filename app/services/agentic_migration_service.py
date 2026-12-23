@@ -45,6 +45,23 @@ class AgentReviewPayload(BaseModel):
     blocked_actions: list[str] = Field(default_factory=list)
     reviewer_guidance: str = ""
 
+    @classmethod
+    def model_validate(cls, obj, **kwargs):
+        if isinstance(obj, dict):
+            normalized = dict(obj)
+            for field_name in ("approved_actions", "blocked_actions"):
+                values = normalized.get(field_name)
+                if isinstance(values, list):
+                    normalized[field_name] = [
+                        value.get("object_name")
+                        if isinstance(value, dict) and value.get("object_name")
+                        else str(value)
+                        for value in values
+                    ]
+        else:
+            normalized = obj
+        return super().model_validate(normalized, **kwargs)
+
 
 class AgenticMigrationResult(BaseModel):
     llm_invoked: bool

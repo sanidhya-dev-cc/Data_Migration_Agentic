@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from app.models.compatibility import CompatibilityReport, CompatibilitySummary
 from app.models.ir import IRColumn, IRTable, NormalizedDatabaseIR
 from app.services.agentic_migration_service import AgenticMigrationService
+from app.services.agentic_migration_service import AgentReviewPayload
 
 
 class _FakeProvider:
@@ -87,3 +88,17 @@ def test_agentic_plan_requires_review_and_rejects_destructive_sql(monkeypatch):
     assert result.review.approved is False
     assert len(result.plan.blocked_actions) == 1
     assert any("destructive" in issue.lower() for issue in result.review.issues)
+
+
+def test_reviewer_normalizes_object_entries_to_action_names():
+    review = AgentReviewPayload.model_validate(
+        {
+            "approved": True,
+            "approved_actions": [
+                {"object_name": "public.employees", "object_type": "table"}
+            ],
+            "blocked_actions": [],
+            "issues": [],
+        }
+    )
+    assert review.approved_actions == ["public.employees"]
