@@ -17,6 +17,7 @@
   background: rgba(255, 255, 255, 0.86);
   box-shadow: 0 8px 30px rgba(32, 50, 82, 0.06);
   backdrop-filter: blur(12px);
+  animation: surfaceEnter 220ms ease-out both;
 }
 
 .brand {
@@ -91,6 +92,7 @@
   background: linear-gradient(120deg, rgba(27,49,94,.98), rgba(48,104,183,.92));
   box-shadow: 0 18px 48px rgba(31,63,112,.14);
   color: #fff;
+  animation: surfaceEnter 260ms ease-out 40ms both;
 }
 
 .eyebrow {
@@ -161,6 +163,7 @@
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(31,55,99,.04);
+  animation: surfaceEnter 240ms ease-out 100ms both;
 }
 
 .pipelineHeading {
@@ -198,6 +201,17 @@
   border: 1px solid #e3e8f0;
   border-radius: 8px;
   background: #fafbfd;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.pipelineStep:hover {
+  transform: translateY(-1px);
+  border-color: #ccd7e8;
+  box-shadow: 0 6px 14px rgba(47,67,105,.06);
 }
 
 .pipelineStep span,
@@ -239,6 +253,8 @@
 .pipelineStep[data-status="waiting_human_approval"] {
   border-color: #e6b98a;
   background: #fff8ec;
+  box-shadow: 0 0 0 3px rgba(230,185,138,.12);
+  animation: approvalPulse 2.4s ease-in-out infinite;
 }
 
 .pipelineStep[data-status="waiting_human_approval"] span,
@@ -257,6 +273,7 @@
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 12px 28px rgba(49,90,163,.08);
+  animation: approvalEnter 260ms cubic-bezier(.2,.8,.2,1) both;
 }
 
 .approvalCopy {
@@ -276,6 +293,12 @@
   color: #9b5b12;
   font-size: 16px;
   font-weight: 800;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.approvalGate:hover .approvalIcon {
+  transform: rotate(-4deg) scale(1.04);
+  background: #ffe8bd;
 }
 
 .approvalCopy p {
@@ -395,6 +418,7 @@
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 10px 32px rgba(31,55,99,.055);
+  animation: surfaceEnter 220ms ease-out both;
 }
 
 .sectionHeading {
@@ -474,12 +498,21 @@
   font: inherit;
   font-size: 13px;
   font-weight: 720;
-  transition: background 140ms ease, transform 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
 }
 
 .button:hover:not(:disabled) {
   transform: translateY(-1px);
   background: #1c3e7d;
+  box-shadow: 0 8px 16px rgba(36,76,150,.16);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(0) scale(.985);
 }
 
 .button:disabled {
@@ -802,6 +835,15 @@
   font: inherit;
   font-size: 12px;
   font-weight: 700;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.mainTab:active {
+  transform: scale(.985);
 }
 
 .tabMark {
@@ -1250,6 +1292,52 @@
   .buttonGroup,
   .buttonGroup .button {
     width: 100%;
+  }
+}
+
+@keyframes surfaceEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes approvalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes approvalPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(230,185,138,.10);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(230,185,138,.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar,
+  .hero,
+  .pipelinePanel,
+  .approvalGate,
+  .panel,
+  .pipelineStep,
+  .button,
+  .mainTab,
+  .approvalIcon {
+    animation: none !important;
+    transition: none !important;
   }
 
   .databaseHeader,
