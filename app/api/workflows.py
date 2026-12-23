@@ -12,6 +12,7 @@ from app.models.input_source import InputSource
 from app.models.orchestration import MigrationWorkflow, WorkflowTask
 from app.models.project import MigrationProject
 from app.orchestrator.workflow import WorkflowOrchestrator
+from app.services.change_detection_service import ChangeDetectionService
 
 
 router = APIRouter(
@@ -131,6 +132,54 @@ def get_workflow(
     if workflow is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workflow not found.")
     return _serialize_workflow(db, workflow)
+
+
+@router.get("/{workflow_id}/change-status")
+def get_workflow_change_status(
+    project_id: str,
+    workflow_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    workflow = db.scalar(
+        select(MigrationWorkflow).where(
+            MigrationWorkflow.id == workflow_id,
+            MigrationWorkflow.project_id == project_id,
+        )
+    )
+    if workflow is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workflow not found.")
+
+    input_source = db.get(InputSource, workflow.input_id)
+    if input_source is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Input source not found.")
+
+    metadata = input_source.metadata_json or {}
+    schema_name = metadata.get("schema_name") or "public"
+    live = ChangeDetectionService.capture(schema_name)
+    baseline = metadata.get("last_migration_snapshot")
+
+    if not isinstance(baseline, dict):
+        return {
+            "baseline_available": False,
+            "changes_detected": False,
+            "source_changed": False,
+            "target_changed": False,
+            "source_changes": {},
+            "target_changes": {},
+            "current_source_hash": live["source_hash"],
+            "current_target_hash": live["target_hash"],
+        }
+
+    comparison = ChangeDetectionService.compare_snapshots(
+        baseline,
+        {"source": live["source"], "target": live["target"]},
+    )
+    return {
+        "baseline_available": True,
+        "current_source_hash": live["source_hash"],
+        "current_target_hash": live["target_hash"],
+        **comparison,
+    }
 
 
 @router.post("/{workflow_id}/resume", response_model=WorkflowStatusResponse)

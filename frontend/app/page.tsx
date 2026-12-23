@@ -6,10 +6,12 @@ import {
   DatabaseSide,
   decide,
   getDatabaseOverview,
+  getChangeStatus,
   getWorkflow,
   resume,
   startAnalysis,
   Workflow,
+  ChangeStatus,
 } from "../lib/migrationApi";
 import DatabaseExplorer from "../components/DatabaseExplorer";
 import WorkflowReportPanel from "../components/WorkflowReportPanel";
@@ -165,6 +167,7 @@ export default function Page() {
   const [workflow, setWorkflow] = useState<Workflow | null>(null);
   const [activeTab, setActiveTab] = useState<"migration" | DatabaseSide | "report">("migration");
   const [databaseOverview, setDatabaseOverview] = useState<DatabaseOverview | null>(null);
+  const [changeStatus, setChangeStatus] = useState<ChangeStatus | null>(null);
   const [browserLoading, setBrowserLoading] = useState(false);
   const [browserError, setBrowserError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -193,13 +196,15 @@ export default function Page() {
   const discoveryOutput = isObject(output("validate_and_discover"))
     ? output("validate_and_discover")
     : {};
-  const changeDetection = isObject(discoveryOutput.change_detection)
-    ? discoveryOutput.change_detection
-    : null;
+  const changeDetection = changeStatus
+    ?? (isObject(discoveryOutput.change_detection)
+      ? discoveryOutput.change_detection
+      : null);
   const changeDetected = changeDetection?.changes_detected === true;
 
   const persistWorkflow = useCallback((next: Workflow | null) => {
     setWorkflow(next);
+    if (!next) setChangeStatus(null);
     try {
       if (next) {
         window.localStorage.setItem(WORKFLOW_STORAGE_KEY, JSON.stringify(next));
@@ -247,6 +252,25 @@ export default function Page() {
       cancelled = true;
     };
   }, [persistWorkflow]);
+
+  useEffect(() => {
+    if (!workflow) {
+      return;
+    }
+
+    let cancelled = false;
+    void getChangeStatus(workflow)
+      .then((status) => {
+        if (!cancelled) setChangeStatus(status);
+      })
+      .catch(() => {
+        if (!cancelled) setChangeStatus(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [workflow]);
 
   async function refreshDatabaseOverview(schemaName = schema.trim()) {
     setBrowserLoading(true);
@@ -389,10 +413,23 @@ export default function Page() {
               {!changeDetection.baseline_available
                 ? "This is the first migration baseline."
                 : changeDetected
-                  ? "Re-run migration planning to reconcile the detected source or target differences."
+                  ? "Source or target data changed since the last verified baseline."
                   : "Source and target snapshots match the last migration baseline."}
             </span>
           </div>
+          {isComplete && (
+            <button
+              className={`${styles.button} ${changeDetected ? "" : styles.buttonSecondary}`}
+              disabled={busy}
+              onClick={() => {
+                persistWorkflow(null);
+                void run(() => startAnalysis(schema.trim()));
+              }}
+              type="button"
+            >
+              {changeDetected ? "Run migration again" : "Check for changes"}
+            </button>
+          )}
         </section>
       )}
 

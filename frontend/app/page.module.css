@@ -189,6 +189,7 @@
 .changeBanner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
   padding: 13px 14px;
@@ -1291,6 +1292,15 @@
 
   .approvalActions .button {
     width: 100%;
+  }
+
+  .changeBanner,
+  .changeBanner .button {
+    align-items: stretch;
+  }
+
+  .changeBanner {
+    flex-direction: column;
   }
 }
 
