@@ -123,11 +123,6 @@ The platform follows a conservative migration policy:
 - LLM failures fall back to deterministic PostgreSQL compatibility rules.
 - Read-only database browsing is separate from migration execution.
 
-Repeat-run change detection compares canonical source/target snapshots against
-the last migration baseline. It reports added, removed, or modified tables,
-columns, routines, constraints, indexes, triggers, sequences, types, extensions,
-and exact table row counts. The workflow can then migrate only newly detected
-differences instead of presenting every rerun as a fresh migration.
 
 ## LLM configuration
 

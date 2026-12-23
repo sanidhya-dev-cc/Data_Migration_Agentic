@@ -14,7 +14,6 @@ export type DatabaseTable = {
   name: string;
   kind: string;
   estimated_rows: number;
-  row_count?: number;
   columns: DatabaseColumn[];
 };
 
@@ -78,16 +77,6 @@ export type Workflow = {
   tasks: Task[];
 };
 
-export type ChangeStatus = {
-  baseline_available: boolean;
-  changes_detected: boolean;
-  source_changed: boolean;
-  target_changed: boolean;
-  source_changes: Record<string, unknown>;
-  target_changes: Record<string, unknown>;
-  current_source_hash?: string;
-  current_target_hash?: string;
-};
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API}${path}`, {
@@ -122,8 +111,6 @@ export async function startAnalysis(schemaName: string): Promise<Workflow> {
 const base = (w: Workflow) => `/projects/${w.project_id}/workflows/${w.workflow_id}`;
 
 export const getWorkflow = (w: Workflow) => request<Workflow>(base(w));
-export const getChangeStatus = (w: Workflow) =>
-  request<ChangeStatus>(`${base(w)}/change-status`);
 
 export const decide = (w: Workflow, approved: boolean) =>
   request<Workflow>(`${base(w)}/tasks/validation_and_gate/approval`, { approved });

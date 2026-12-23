@@ -42,20 +42,10 @@ def _snapshot(conn: psycopg.Connection, schema_name: str) -> dict[str, Any]:
 
     for oid, name, kind, estimated_rows in relations:
         if kind in {"r", "p"}:
-            try:
-                count_result = conn.execute(
-                    sql.SQL("SELECT count(*) FROM {}").format(
-                        sql.Identifier(schema_name, name)
-                    )
-                ).fetchone()
-                row_count = count_result[0] if count_result else estimated_rows
-            except (AttributeError, psycopg.Error):
-                row_count = estimated_rows
             tables[name] = {
                 "name": name,
                 "kind": "partitioned table" if kind == "p" else "table",
                 "estimated_rows": int(estimated_rows),
-                "row_count": int(row_count),
                 "columns": [],
             }
         else:

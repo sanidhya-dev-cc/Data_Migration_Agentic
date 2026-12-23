@@ -43,7 +43,6 @@ def _default_executors(db: Session | None = None) -> dict[str, TaskExecutor]:
             "status": "discovery_ready",
             "counts": out["counts"],
             "ir": out["ir"],
-            "change_detection": out.get("change_detection"),
         }
 
     def compat_step(task: WorkflowTask, ctx: dict[str, Any]) -> dict[str, Any]:
