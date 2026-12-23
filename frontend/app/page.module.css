@@ -264,6 +264,9 @@
 }
 
 .approvalGate {
+  position: sticky;
+  z-index: 20;
+  bottom: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;

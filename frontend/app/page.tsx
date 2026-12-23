@@ -240,6 +240,23 @@ export default function Page() {
     };
   }, [persistWorkflow]);
 
+  useEffect(() => {
+    let cancelled = false;
+    getDatabaseOverview("public")
+      .then((overview) => {
+        if (!cancelled) setDatabaseOverview(overview);
+      })
+      .catch((requestError: unknown) => {
+        if (!cancelled) setBrowserError(errorMessage(requestError));
+      })
+      .finally(() => {
+        if (!cancelled) setBrowserLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   async function refreshDatabaseOverview(schemaName = schema.trim()) {
     setBrowserLoading(true);
     setBrowserError(null);
@@ -425,34 +442,40 @@ export default function Page() {
         </>
       )}
 
-      {!workflow && (
-        <section className={styles.panel}>
-          <div className={styles.sectionHeading}>
-            <div>
-              <h2>Migration setup</h2>
-              <p>Select the source schema to analyze.</p>
-            </div>
+      <section className={styles.panel}>
+        <div className={styles.sectionHeading}>
+          <div>
+            <h2>{workflow ? "Run migration" : "Migration setup"}</h2>
+            <p>
+              {workflow
+                ? "Start a new discovery and migration review for this schema."
+                : "Select the source schema to analyze."}
+            </p>
           </div>
-          <form className={styles.schemaForm} onSubmit={submitAnalysis}>
-            <div className={styles.field}>
-              <label htmlFor="schema-name">Schema to migrate</label>
-              <input
-                id="schema-name"
-                value={schema}
-                onChange={(event) => setSchema(event.target.value)}
-                placeholder="public"
-                autoComplete="off"
-                required
-              />
-            </div>
-            <button className={styles.button} disabled={busy || !schema.trim()}>
-              {busy ? "Connecting and analyzing…" : "Analyze databases"}
-            </button>
-          </form>
+        </div>
+        <form className={styles.schemaForm} onSubmit={submitAnalysis}>
+          <div className={styles.field}>
+            <label htmlFor="schema-name">Schema to migrate</label>
+            <input
+              id="schema-name"
+              value={schema}
+              onChange={(event) => setSchema(event.target.value)}
+              placeholder="public"
+              autoComplete="off"
+              required
+            />
+          </div>
+          <button className={styles.button} disabled={busy || !schema.trim()}>
+            {busy
+              ? "Connecting and analyzing…"
+              : workflow
+                ? "Run migration again"
+                : "Analyze databases"}
+          </button>
+        </form>
 
-          {error && <div className={styles.notice} role="alert">{error}</div>}
-        </section>
-      )}
+        {error && <div className={styles.notice} role="alert">{error}</div>}
+      </section>
 
       {workflow?.last_error && workflow.status === "failed" && (
         <div className={styles.notice} role="alert">
