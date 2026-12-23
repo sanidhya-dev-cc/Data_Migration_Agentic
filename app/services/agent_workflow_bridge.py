@@ -35,6 +35,7 @@ from app.orchestrator.recovery import TransientTaskError
 from app.services.reporting_service import ReportingService
 from app.services.llm_service import LLMService
 from app.services.agentic_migration_service import AgenticMigrationService
+from app.services.change_detection_service import ChangeDetectionService
 
 
 class AgentMigrationBridge:
@@ -177,9 +178,37 @@ class AgentMigrationBridge:
     def run_discovery_task(cls, db: Session, workflow: MigrationWorkflow) -> dict[str, Any]:
         input_source = db.get(InputSource, workflow.input_id)
         ir = cls.discover_ir(workflow=workflow, input_source=input_source)
+        change_detection: dict[str, Any] = {
+            "baseline_available": False,
+            "changes_detected": False,
+            "source_changed": False,
+            "target_changed": False,
+            "source_changes": {},
+            "target_changes": {},
+        }
+        try:
+            schema = (getattr(input_source, "metadata_json", None) or {}).get("schema_name") or "public"
+            live = ChangeDetectionService.capture(schema)
+            baseline = (getattr(input_source, "metadata_json", None) or {}).get("last_migration_snapshot")
+            change_detection["current_source_hash"] = live["source_hash"]
+            change_detection["current_target_hash"] = live["target_hash"]
+            if isinstance(baseline, dict):
+                comparison = ChangeDetectionService.compare_snapshots(
+                    baseline,
+                    {"source": live["source"], "target": live["target"]},
+                )
+                change_detection = {
+                    "baseline_available": True,
+                    "current_source_hash": live["source_hash"],
+                    "current_target_hash": live["target_hash"],
+                    **comparison,
+                }
+        except Exception as exc:
+            change_detection["detection_error"] = str(exc)
         return {
             "ir": ir.model_dump(mode="json"),
             "counts": ir.object_counts(),
+            "change_detection": change_detection,
         }
 
     @classmethod
@@ -332,12 +361,27 @@ class AgentMigrationBridge:
         if project is None or input_source is None:
             raise ValueError("Cannot persist the workflow report: project or input source was not found.")
 
+        schema = (input_source.metadata_json or {}).get("schema_name") or "public"
+        live_snapshot: dict[str, Any] = {}
+        try:
+            live_snapshot = ChangeDetectionService.capture(schema)
+        except Exception:
+            live_snapshot = {}
+
         json_path, html_path = ReportingService.persist_report(
             db,
             project,
             input_source,
             report,
-            metadata_updates={"workflow_id": workflow.id},
+            metadata_updates={
+                "workflow_id": workflow.id,
+                "last_migration_snapshot": {
+                    "source": live_snapshot.get("source"),
+                    "target": live_snapshot.get("target"),
+                    "source_hash": live_snapshot.get("source_hash"),
+                    "target_hash": live_snapshot.get("target_hash"),
+                } if live_snapshot else {},
+            },
         )
         return {
             "report_status": "generated",

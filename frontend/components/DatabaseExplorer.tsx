@@ -199,7 +199,9 @@ export default function DatabaseExplorer({ side, database, onRefresh }: Props) {
                       type="button"
                     >
                       <strong>{table.name}</strong>
-                      <small>{table.kind} · ~{table.estimated_rows.toLocaleString()} rows</small>
+                      <small>
+                        {table.kind} · {(table.row_count ?? table.estimated_rows).toLocaleString()} rows
+                      </small>
                     </button>
                   ))
                 )}

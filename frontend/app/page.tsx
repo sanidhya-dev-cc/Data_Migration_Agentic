@@ -190,6 +190,13 @@ export default function Page() {
   const completedTasks = workflow?.tasks.filter((task) => task.status === "completed").length ?? 0;
   const totalTasks = workflow?.tasks.length ?? 0;
   const hasValidation = typeof result.passed === "boolean";
+  const discoveryOutput = isObject(output("validate_and_discover"))
+    ? output("validate_and_discover")
+    : {};
+  const changeDetection = isObject(discoveryOutput.change_detection)
+    ? discoveryOutput.change_detection
+    : null;
+  const changeDetected = changeDetection?.changes_detected === true;
 
   const persistWorkflow = useCallback((next: Workflow | null) => {
     setWorkflow(next);
@@ -367,6 +374,27 @@ export default function Page() {
           </div>
         </div>
       </section>
+
+      {changeDetection && (
+        <section
+          className={`${styles.changeBanner} ${changeDetected ? styles.changeBannerChanged : styles.changeBannerClear}`}
+          role="status"
+        >
+          <span className={styles.changeIcon} aria-hidden="true">
+            {changeDetected ? "!" : "✓"}
+          </span>
+          <div>
+            <p>{changeDetected ? "Database changes detected" : "No new changes detected"}</p>
+            <span>
+              {!changeDetection.baseline_available
+                ? "This is the first migration baseline."
+                : changeDetected
+                  ? "Re-run migration planning to reconcile the detected source or target differences."
+                  : "Source and target snapshots match the last migration baseline."}
+            </span>
+          </div>
+        </section>
+      )}
 
       {workflow && (
         <>

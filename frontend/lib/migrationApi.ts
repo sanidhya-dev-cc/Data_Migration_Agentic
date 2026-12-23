@@ -14,6 +14,7 @@ export type DatabaseTable = {
   name: string;
   kind: string;
   estimated_rows: number;
+  row_count?: number;
   columns: DatabaseColumn[];
 };
 
