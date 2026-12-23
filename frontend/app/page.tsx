@@ -314,6 +314,7 @@ export default function Page() {
           ] as const).map(([tab, label]) => (
             <button
               aria-current={activeTab === tab ? "page" : undefined}
+              aria-label={label}
               className={styles.mainTab}
               key={tab}
               onClick={() => chooseTab(tab)}

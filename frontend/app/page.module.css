@@ -9,6 +9,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+  flex-wrap: wrap;
   min-height: 64px;
   margin-bottom: 12px;
   padding: 8px 12px;
@@ -810,6 +811,8 @@
 
 .mainTabs {
   display: flex;
+  position: relative;
+  z-index: 10;
   gap: 5px;
   margin: 0;
   padding: 4px;
@@ -1208,6 +1211,21 @@
   .topbar {
     align-items: flex-start;
     flex-wrap: wrap;
+  }
+
+  @media (max-width: 1100px) {
+    .topbar {
+      align-items: flex-start;
+    }
+
+    .mainTabs {
+      order: 3;
+      width: 100%;
+    }
+
+    .connectionGroup {
+      margin-left: auto;
+    }
   }
 
   .connectionGroup {
